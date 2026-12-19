@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+tsconfig.tsbuildinfo
+
+# Large local video files (GitHub rejects files > 100 MB; host externally for production)
+public/video/*.mp4
+public/video/*.MP4
+public/video/*.mov
+public/video/*.MOV
+
+# OS & logs
+.DS_Store
+*.log
+.env
+.env.local

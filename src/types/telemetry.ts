@@ -1,0 +1,142 @@
+export interface PodiumEntry {
+  pos: number;
+  name: string;
+  laps: number;
+  time: string;
+  timeMs: number;
+  gap: string;
+}
+
+export interface CarouselSlide {
+  src: string;
+  timeStr: string;
+  videoMs?: number;
+  tag: string;
+  isCrash?: boolean;
+  caption: string;
+}
+
+export interface LapRecord {
+  id: string;
+  lapNumber: number;
+  label: string;
+  title: string;
+  badge: string;
+  lapTime: string;
+  delta: string;
+  videoWindow: string;
+  startMs: number;
+  endMs: number;
+  durMs: number;
+  sectors: number[];
+  tags: string[];
+  summary: string;
+  good: string;
+  wrong: string;
+  slides: CarouselSlide[];
+}
+
+export interface CornerInfo {
+  id: string;
+  name: string;
+  dir: string;
+  type: string;
+  impact: 'high' | 'medium' | 'low';
+  l6StartMs: number;
+  l6EndMs: number;
+  cx: number;
+  cy: number;
+  entry: string;
+  brake: string;
+  apex: string;
+  steer: string;
+  exit: string;
+  didBest?: string;
+  needsUpdate?: string;
+}
+
+export interface MistakeItem {
+  rank: number;
+  title: string;
+  corner: string;
+  cost: string;
+  pct: number;
+  color: 'red' | 'amber' | 'cyan';
+  seekMs: number;
+  desc: string;
+}
+
+export interface ActionItem {
+  id: string;
+  tag: string;
+  gain: string;
+  title: string;
+  seekMs: number;
+  detail: string;
+}
+
+export interface CornerMsStat {
+  lift_ms: number;
+  min_ms: number;
+  min_rms: number;
+  pickup_ms: number;
+  off_dur_ms: number;
+  mean_rms: number;
+}
+
+export interface Lap100msData {
+  lap: number;
+  start_ms: number;
+  dur_ms: number;
+  /** [rel_ms, rms, dom_hz, hi_energy] */
+  pts: [number, number, number, number][];
+}
+
+/** [video_ms, frame_diff, luma, rms20, hi_energy, dom_hz] */
+export type MicroFrame60 = [number, number, number, number, number, number];
+
+export interface SessionData {
+  id: string;
+  title: string;
+  track: string;
+  category: string;
+  driver: string;
+  /** Sortable ISO 8601 timestamp, e.g. "2026-12-19T19:14:00+05:30" */
+  dateIso: string;
+  /** Human-readable date, e.g. "19 Dec 2026" */
+  dateDisplay: string;
+  /** Session clock time, e.g. "19:14 h" */
+  timeDisplay: string;
+  date: string;
+  position: string;
+  bestLapMs: number;
+  bestLapStr: string;
+  totalLaps: number;
+  videoSrc: string;
+  videoSourceName: string;
+  videoDurationMs: number;
+  fps: number;
+  t0Ms: number;
+  podium: PodiumEntry[];
+  stats: {
+    cleanAvgL4L8: number;
+    cleanStdevL4L8: number;
+    sub52Avg: number;
+    sub52Stdev: number;
+    optimalSectorSum: number;
+    optimalSectors: number[];
+    optimalSectorOwners: string[];
+    targetCeiling: string;
+    l9LossMs: number;
+  };
+  proofs: CarouselSlide[];
+  comparisons: CarouselSlide[];
+  laps: LapRecord[];
+  corners: CornerInfo[];
+  mistakes: MistakeItem[];
+  actionPlan: ActionItem[];
+  cornerMs: Record<string, Record<string, CornerMsStat>>;
+  laps100ms: Record<string, Lap100msData>;
+  l6Yaw100ms: number[];
+  l9Micro60fps: MicroFrame60[];
+}
