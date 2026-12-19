@@ -1,5 +1,19 @@
 import type { LapRecord } from '../types/telemetry';
 
+/**
+ * Resolves a session video URL:
+ * - If VITE_VIDEO_BASE_URL is configured (e.g. Cloudflare R2 / S3 CDN for Vercel),
+ *   rewrites "/video/foo.mp4" -> "<base>/foo.mp4".
+ * - Otherwise uses the local path (e.g. "/video/session.mp4").
+ */
+export function resolveVideoUrl(videoSrc: string): string {
+  if (/^https?:\/\//i.test(videoSrc) || videoSrc.startsWith('blob:')) return videoSrc;
+  const base = (import.meta.env.VITE_VIDEO_BASE_URL as string | undefined)?.trim().replace(/\/+$/, '');
+  if (!base) return videoSrc;
+  const fileName = videoSrc.replace(/^\/?video\//, '').replace(/^\/+/, '');
+  return `${base}/${fileName}`;
+}
+
 export const ZONE_MAP: [number, number, string, string][] = [
   [0, 1500, 'S/F Straight', 'Full throttle past white box; keep kart settled right-center toward T1.'],
   [1500, 3500, 'T1 Fast Right', 'Flat/tiny breathe only if cold; avoid scrubbing front tyres.'],

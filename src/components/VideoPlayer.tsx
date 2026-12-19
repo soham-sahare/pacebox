@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Play, Pause, SkipBack, SkipForward, Repeat, Zap, PictureInPicture2, Minimize2, Maximize2, Pin, Volume2, VolumeX, Lock, Unlock } from 'lucide-react';
+import { Play, Pause, SkipBack, SkipForward, Repeat, Zap, PictureInPicture2, Minimize2, Maximize2, Pin, Volume2, VolumeX, Lock, Unlock, Upload } from 'lucide-react';
 import type { LapRecord } from '../types/telemetry';
 import { fmtMs, zoneForRelMs } from '../utils/format';
 import { Select } from './Select';
@@ -31,6 +31,10 @@ interface Props {
   onJumpVideo: (ms: number) => void;
   onChangeRate: (rate: number) => void;
   onToggleLoop: () => void;
+  onLoadLocalFile: (file: File) => void;
+  videoMissing: boolean;
+  onVideoError: () => void;
+  onVideoLoaded: () => void;
 }
 
 const RATES = [0.1, 0.25, 0.5, 1, 1.5, 2];
@@ -63,7 +67,12 @@ export function VideoPlayer({
   onJumpVideo,
   onChangeRate,
   onToggleLoop,
+  onLoadLocalFile,
+  videoMissing,
+  onVideoError,
+  onVideoLoaded,
 }: Props) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const frameMs = 1000 / fps;
   const relMs = Math.max(0, currentMs - activeLap.startMs);
   const [zoneName] = zoneForRelMs(relMs, activeLap.lapNumber);
@@ -184,7 +193,49 @@ export function VideoPlayer({
           preload="metadata"
           playsInline
           onClick={onTogglePlay}
-          style={{ cursor: 'pointer' }}
+          onError={onVideoError}
+          onLoadedMetadata={onVideoLoaded}
+          style={{ cursor: 'pointer', opacity: videoMissing ? 0.15 : 1 }}
+        />
+        {videoMissing && (
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 8,
+              padding: 16,
+              textAlign: 'center',
+              background: 'rgba(11,11,13,0.88)',
+              color: '#f5f5f7',
+            }}
+          >
+            <strong style={{ fontSize: 13 }}>Remote video not configured (404)</strong>
+            <span style={{ fontSize: 11.5, color: '#a1a1aa', maxWidth: 340 }}>
+              Set <code className="mono">VITE_VIDEO_BASE_URL</code> in Vercel (Cloudflare R2 / S3) or open your local MP4 directly below — zero upload required.
+            </span>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload size={13} /> Open local MP4
+            </button>
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="video/mp4,video/quicktime,video/*"
+          style={{ display: 'none' }}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) onLoadLocalFile(f);
+            e.target.value = '';
+          }}
         />
         <div className="vid-hud">
           <div className="hud-pill mono">

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Images, Compass, Trophy, FileCheck2, Sun, Moon, PictureInPicture2, Pin, ArrowLeft, Calendar, AlertTriangle, Award } from 'lucide-react';
 import { SESSIONS } from './data/sessions';
-import { findLapForVideoMs, fmtMs } from './utils/format';
+import { findLapForVideoMs, fmtMs, resolveVideoUrl } from './utils/format';
+import { PaceBoxLogo } from './components/PaceBoxLogo';
 import { VideoPlayer } from './components/VideoPlayer';
 import { TrackMap } from './components/TrackMap';
 import { TelemetryChart } from './components/TelemetryChart';
@@ -93,6 +94,26 @@ export default function App() {
     initial.manualFloat === undefined ? null : initial.manualFloat
   );
   const [scrolledPast, setScrolledPast] = useState(() => (initial.scrollY ?? 0) > 340);
+  const [localVideoUrls, setLocalVideoUrls] = useState<Record<string, string>>({});
+  const [videoMissing, setVideoMissing] = useState(false);
+
+  const effectiveVideoSrc = localVideoUrls[session.id] ?? resolveVideoUrl(session.videoSrc);
+
+  useEffect(() => {
+    setVideoMissing(false);
+  }, [effectiveVideoSrc]);
+
+  const handleLoadLocalFile = useCallback(
+    (file: File) => {
+      const url = URL.createObjectURL(file);
+      setLocalVideoUrls((prev) => {
+        if (prev[session.id]) URL.revokeObjectURL(prev[session.id]);
+        return { ...prev, [session.id]: url };
+      });
+      setVideoMissing(false);
+    },
+    [session.id]
+  );
 
   // Restore exact page scroll position once after mount
   useEffect(() => {
@@ -353,7 +374,7 @@ export default function App() {
       <header className="app-header">
         <div className="header-inner">
           <div className="brand">
-            <span className="brand-mark">PB</span>
+            <PaceBoxLogo size={28} />
             <div style={{ minWidth: 0 }}>
               <h1>{inSession ? `${session.track} · ${session.category}` : 'PaceBox'}</h1>
               <div className="brand-sub">
@@ -506,7 +527,7 @@ export default function App() {
             <div style={hidePlayer ? { display: 'none' } : undefined}>
               <VideoPlayer
                 videoRef={videoRef}
-                videoSrc={session.videoSrc}
+                videoSrc={effectiveVideoSrc}
                 sessionDate={`${session.dateDisplay} · ${session.timeDisplay}`}
                 fps={session.fps}
                 currentMs={currentMs}
@@ -531,6 +552,10 @@ export default function App() {
                 onJumpVideo={jumpToVideoMs}
                 onChangeRate={setPlaybackRate}
                 onToggleLoop={() => setLoopLap((v) => !v)}
+                onLoadLocalFile={handleLoadLocalFile}
+                videoMissing={videoMissing}
+                onVideoError={() => setVideoMissing(true)}
+                onVideoLoaded={() => setVideoMissing(false)}
               />
             </div>
 

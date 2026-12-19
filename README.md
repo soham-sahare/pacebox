@@ -151,4 +151,8 @@ kartdrome-react/
 
 ## Deployment Note (Vercel)
 - **`pacebox.vercel.app`** returned `HTTP 404 DEPLOYMENT_NOT_FOUND` when checked (confirm availability in your Vercel dashboard when claiming the project).
-- Do **not** bundle a `550 MB` local MP4 directly inside a Vercel static deploy (`public/video/session.mp4`). Host large video files externally (Cloudflare R2, AWS S3, Backblaze B2, or a CDN supporting HTTP byte-range `206` requests) and point each session's `videoSrc` to that URL.
+- Do **not** bundle a `550 MB` local MP4 directly inside a Vercel static deploy (`public/video/session.mp4` is gitignored).
+- **Recommended fix for the `404 (session.mp4)` error on Vercel:**
+  1. Upload `public/video/session.mp4` to **Cloudflare R2** (free 10 GB + zero egress fees, supports HTTP `206` byte-range seeking), AWS S3, or Backblaze B2 with public read access.
+  2. In Vercel **Project Settings → Environment Variables**, add `VITE_VIDEO_BASE_URL=https://<your-bucket-public-domain>` and redeploy. `resolveVideoUrl()` automatically rewrites `/video/session.mp4` → `https://<your-bucket-public-domain>/session.mp4`.
+  3. **No cloud bucket yet?** PaceBox also shows an **Open local MP4** fallback button on `404` so you can pick your local MP4 directly in the browser with zero upload.
