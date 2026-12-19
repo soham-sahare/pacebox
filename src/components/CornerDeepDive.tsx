@@ -1,10 +1,10 @@
 import { PlayCircle } from 'lucide-react';
-import type { SessionData } from '../types/telemetry';
+import type { ClipRange, SessionData } from '../types/telemetry';
 import { fmtMs } from '../utils/format';
 
 interface Props {
   session: SessionData;
-  onJumpVideo: (videoMs: number) => void;
+  onJumpVideo: (videoMs: number, clip?: ClipRange) => void;
 }
 
 const CORNER_LABELS: [string, string, string][] = [
@@ -44,8 +44,14 @@ export function CornerDeepDive({ session, onJumpVideo }: Props) {
               </div>
               <button
                 className="btn btn-icon"
-                onClick={() => onJumpVideo(l6Start + c.l6StartMs)}
-                title={`Watch ${c.id} on Lap 6 Personal Best`}
+                onClick={() =>
+                  onJumpVideo(l6Start + c.l6StartMs, {
+                    label: `${c.id}`,
+                    startMs: Math.max(l6Start, l6Start + c.l6StartMs - 1000),
+                    endMs: l6Start + c.l6EndMs + 1000,
+                  })
+                }
+                title={`Play only ${c.id} on Lap 6 Personal Best`}
                 aria-label={`Watch ${c.id}`}
               >
                 <PlayCircle size={15} />
@@ -115,7 +121,13 @@ export function CornerDeepDive({ session, onJumpVideo }: Props) {
                           <tr
                             key={l}
                             className={l === 6 ? 'row-pb' : ''}
-                            onClick={() => onJumpVideo(lapRec.startMs + r.min_ms)}
+                            onClick={() =>
+                              onJumpVideo(lapRec.startMs + r.lift_ms, {
+                                label: `L${l} ${title.split(' ')[0]}`,
+                                startMs: Math.max(lapRec.startMs, lapRec.startMs + r.lift_ms - 800),
+                                endMs: Math.min(lapRec.endMs, lapRec.startMs + r.pickup_ms + 1200),
+                              })
+                            }
                           >
                             <td>
                               <strong>L{l}</strong> {l === 6 && <span className="pill p-pb">PB</span>}

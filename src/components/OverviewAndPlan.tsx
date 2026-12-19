@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Check, PlayCircle } from 'lucide-react';
-import type { SessionData } from '../types/telemetry';
+import type { ClipRange, SessionData } from '../types/telemetry';
 import { fmtLap } from '../utils/format';
 
 interface Props {
   session: SessionData;
-  onJumpVideo: (videoMs: number) => void;
+  onJumpVideo: (videoMs: number, clip?: ClipRange) => void;
 }
 
 export function OverviewAndPlan({ session, onJumpVideo }: Props) {
@@ -214,7 +214,16 @@ export function OverviewAndPlan({ session, onJumpVideo }: Props) {
             </thead>
             <tbody>
               {session.corners.map((c) => (
-                <tr key={c.id} onClick={() => onJumpVideo(l6.startMs + c.l6StartMs)}>
+                <tr
+                  key={c.id}
+                  onClick={() =>
+                    onJumpVideo(l6.startMs + c.l6StartMs, {
+                      label: `L6 ${c.id}`,
+                      startMs: Math.max(l6.startMs, l6.startMs + c.l6StartMs - 1000),
+                      endMs: Math.min(l6.endMs, l6.startMs + c.l6EndMs + 1000),
+                    })
+                  }
+                >
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <strong className="mono">{c.id}</strong>
                     <span className="sub-d">{c.dir}</span>
@@ -247,9 +256,16 @@ export function OverviewAndPlan({ session, onJumpVideo }: Props) {
                   <p style={{ fontSize: 12.2, color: 'var(--text-soft)', flex: 1 }}>{m.desc}</p>
                   <button
                     className="btn btn-icon"
-                    onClick={() => onJumpVideo(m.seekMs)}
-                    title={`Jump to video proof for ${m.corner}`}
-                    aria-label={`Jump to proof for ${m.corner}`}
+                    onClick={() => {
+                      const isL9Crash = m.rank === 5;
+                      onJumpVideo(isL9Crash ? 442290 : m.seekMs - 2000, {
+                        label: `#${m.rank} ${m.corner}`,
+                        startMs: isL9Crash ? 442290 : Math.max(0, m.seekMs - 2000),
+                        endMs: isL9Crash ? 446000 : m.seekMs + 2500,
+                      });
+                    }}
+                    title={`Play only ${m.corner} mistake clip`}
+                    aria-label={`Play ${m.corner} mistake clip`}
                   >
                     <PlayCircle size={14} />
                   </button>
@@ -284,10 +300,14 @@ export function OverviewAndPlan({ session, onJumpVideo }: Props) {
                     style={{ marginTop: 6 }}
                     onClick={(e) => {
                       e.stopPropagation();
-                      onJumpVideo(a.seekMs);
+                      onJumpVideo(Math.max(0, a.seekMs - 2000), {
+                        label: `${a.tag} Cue`,
+                        startMs: Math.max(0, a.seekMs - 2000),
+                        endMs: a.seekMs + 2500,
+                      });
                     }}
-                    title={`Watch cue for ${a.tag}`}
-                    aria-label={`Watch cue for ${a.tag}`}
+                    title={`Play only ${a.tag} cue clip`}
+                    aria-label={`Play ${a.tag} cue clip`}
                   >
                     <PlayCircle size={13} />
                   </button>

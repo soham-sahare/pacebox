@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Play, Pause, SkipBack, SkipForward, Repeat, Zap, PictureInPicture2, Minimize2, Maximize2, Pin, Volume2, VolumeX, Lock, Unlock, Upload } from 'lucide-react';
-import type { LapRecord } from '../types/telemetry';
+import type { ClipRange, LapRecord } from '../types/telemetry';
 import { fmtMs, zoneForRelMs } from '../utils/format';
 import { Select } from './Select';
 
@@ -16,6 +16,8 @@ interface Props {
   playbackRate: number;
   loopLap: boolean;
   lockLap: boolean;
+  clipRange: ClipRange | null;
+  onClearClip: () => void;
   prePadSec: number;
   postPadSec: number;
   boundStartMs: number;
@@ -28,7 +30,7 @@ interface Props {
   onChangePrePad: (sec: number) => void;
   onChangePostPad: (sec: number) => void;
   onSeekMs: (ms: number) => void;
-  onJumpVideo: (ms: number) => void;
+  onJumpVideo: (ms: number, clip?: import('../types/telemetry').ClipRange) => void;
   onChangeRate: (rate: number) => void;
   onToggleLoop: () => void;
   onLoadLocalFile: (file: File) => void;
@@ -52,6 +54,8 @@ export function VideoPlayer({
   playbackRate,
   loopLap,
   lockLap,
+  clipRange,
+  onClearClip,
   prePadSec,
   postPadSec,
   boundStartMs,
@@ -114,8 +118,8 @@ export function VideoPlayer({
 
   const rangeSpan = Math.max(100, boundEndMs - boundStartMs);
   const pct = (ms: number) => Math.max(0, Math.min(100, ((ms - boundStartMs) / rangeSpan) * 100));
-  const lapLeftPct = pct(activeLap.startMs);
-  const lapWidthPct = Math.max(0, pct(activeLap.endMs) - lapLeftPct);
+  const lapLeftPct = pct(clipRange ? clipRange.startMs : activeLap.startMs);
+  const lapWidthPct = Math.max(0, pct(clipRange ? clipRange.endMs : activeLap.endMs) - lapLeftPct);
 
   const onScrubClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -255,10 +259,10 @@ export function VideoPlayer({
         </div>
       </div>
 
-      {/* Bounded Lap Scrubber Bar */}
+      {/* Bounded Lap / Clip Scrubber Bar */}
       <div className="vid-range-bar" style={minimized ? { display: 'none' } : undefined}>
         <div className="vid-scrubber" onClick={onScrubClick} title="Click to seek inside active window">
-          {lockLap && (prePadSec > 0 || postPadSec > 0) && (
+          {!clipRange && lockLap && (prePadSec > 0 || postPadSec > 0) && (
             <div className="vid-scrub-pad" style={{ left: 0, width: '100%' }} />
           )}
           <div className="vid-scrub-lap" style={{ left: `${lapLeftPct}%`, width: `${lapWidthPct}%` }} />
@@ -266,13 +270,41 @@ export function VideoPlayer({
         </div>
         <div className="vid-scrub-labels mono">
           <span>
-            {fmtMs(boundStartMs)}{lockLap && prePadSec > 0 ? ` (-${prePadSec}s)` : ''}
+            {fmtMs(boundStartMs)}{!clipRange && lockLap && prePadSec > 0 ? ` (-${prePadSec}s)` : ''}
           </span>
-          <span className={lockLap ? 'c-cyan' : 'muted'}>
-            {lockLap ? `Locked: ${activeLap.label}` : 'Full Video (Unlocked)'}
+          <span className={clipRange ? 'c-green' : lockLap ? 'c-cyan' : 'muted'} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+            {clipRange ? (
+              <>
+                Clip: {clipRange.label}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClearClip();
+                  }}
+                  title="Expand back to full lap"
+                  aria-label="Expand back to full lap"
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--muted)',
+                    cursor: 'pointer',
+                    fontSize: 11,
+                    lineHeight: 1,
+                    padding: '0 2px',
+                  }}
+                >
+                  ×
+                </button>
+              </>
+            ) : lockLap ? (
+              `Locked: ${activeLap.label}`
+            ) : (
+              'Full Video (Unlocked)'
+            )}
           </span>
           <span>
-            {fmtMs(boundEndMs)}{lockLap && postPadSec > 0 ? ` (+${postPadSec}s)` : ''}
+            {fmtMs(boundEndMs)}{!clipRange && lockLap && postPadSec > 0 ? ` (+${postPadSec}s)` : ''}
           </span>
         </div>
       </div>
@@ -366,9 +398,9 @@ export function VideoPlayer({
           </button>
           <button
             className="btn btn-icon btn-crash"
-            onClick={() => onJumpVideo(444289)}
-            title="Jump to Lap 9 barrier impact frame (07:24.289)"
-            aria-label="Jump to Lap 9 impact"
+            onClick={() => onJumpVideo(444289, { label: 'L9 Impact', startMs: 442290, endMs: 446000 })}
+            title="Play Lap 9 barrier impact clip (07:22.290 – 07:26.000)"
+            aria-label="Play Lap 9 impact clip"
           >
             <Zap size={13} />
           </button>

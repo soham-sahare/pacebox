@@ -1,3 +1,9 @@
+export interface ClipRange {
+  label: string;
+  startMs: number;
+  endMs: number;
+}
+
 export interface PodiumEntry {
   pos: number;
   name: string;

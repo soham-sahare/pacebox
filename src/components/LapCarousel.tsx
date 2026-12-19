@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, PlayCircle } from 'lucide-react';
-import type { CarouselSlide, LapRecord } from '../types/telemetry';
+import type { CarouselSlide, ClipRange, LapRecord } from '../types/telemetry';
 
 interface Props {
   title?: string;
   sessionDate?: string;
   slides: CarouselSlide[];
   lap?: LapRecord;
-  onJumpVideo?: (videoMs: number) => void;
+  onJumpVideo?: (videoMs: number, clip?: ClipRange) => void;
 }
 
 export function LapCarousel({ title, sessionDate, slides, lap, onJumpVideo }: Props) {
@@ -130,9 +130,15 @@ export function LapCarousel({ title, sessionDate, slides, lap, onJumpVideo }: Pr
         {onJumpVideo && typeof cur.videoMs === 'number' && cur.videoMs > 0 && (
           <button
             className="btn btn-primary btn-icon"
-            onClick={() => onJumpVideo(cur.videoMs!)}
-            title={`Play video from ${cur.timeStr}`}
-            aria-label={`Play video from ${cur.timeStr}`}
+            onClick={() =>
+              onJumpVideo(cur.videoMs!, {
+                label: `${lap ? lap.label + ' ' : ''}${cur.tag}`,
+                startMs: Math.max(0, cur.videoMs! - 2000),
+                endMs: cur.videoMs! + 2000,
+              })
+            }
+            title={`Play only ${cur.tag} clip around ${cur.timeStr}`}
+            aria-label={`Play ${cur.tag} clip around ${cur.timeStr}`}
           >
             <PlayCircle size={15} />
           </button>

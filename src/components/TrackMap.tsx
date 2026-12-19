@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Map as MapIcon, Image as ImageIcon } from 'lucide-react';
-import type { CornerInfo, LapRecord } from '../types/telemetry';
+import type { ClipRange, CornerInfo, LapRecord } from '../types/telemetry';
 import { normalizedLapProgress } from '../utils/format';
 
 interface Props {
@@ -8,7 +8,7 @@ interface Props {
   activeLap: LapRecord;
   sessionDate: string;
   currentMs: number;
-  onSeekMs: (ms: number) => void;
+  onSeekMs: (ms: number, clip?: ClipRange) => void;
 }
 
 const TRACK_D = `M 150 325 L 300 325
@@ -114,7 +114,7 @@ export function TrackMap({ corners, activeLap, sessionDate, currentMs, onSeekMs 
           </text>
 
           {/* L9 crash indicator */}
-          <g transform="translate(658, 120)" style={{ cursor: 'pointer' }} onClick={() => onSeekMs(444289)}>
+          <g transform="translate(658, 120)" style={{ cursor: 'pointer' }} onClick={() => onSeekMs(442290, { label: 'L9 Impact', startMs: 442290, endMs: 446000 })}>
             <circle r="15" fill="rgba(255,61,87,0.28)" stroke="#ff3d57" strokeWidth="2" />
             <text y="4" fill="#ff6b7f" fontSize="9.5" fontWeight="900" textAnchor="middle">L9 HIT</text>
           </g>

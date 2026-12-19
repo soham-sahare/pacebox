@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Activity, Images, Compass, Trophy, FileCheck2, Sun, Moon, PictureInPicture2, Pin, ArrowLeft, Calendar, AlertTriangle, Award } from 'lucide-react';
 import { SESSIONS } from './data/sessions';
+import type { ClipRange } from './types/telemetry';
 import { findLapForVideoMs, fmtMs, resolveVideoUrl } from './utils/format';
 import { PaceBoxLogo } from './components/PaceBoxLogo';
 import { VideoPlayer } from './components/VideoPlayer';
@@ -28,6 +29,7 @@ interface PersistedState {
   refLapNo?: number;
   manualFloat?: boolean | null;
   scrollY?: number;
+  clipRange?: ClipRange | null;
 }
 
 const STATE_KEY = 'pacebox_state_v1';
@@ -89,6 +91,7 @@ export default function App() {
   const [postPadSec, setPostPadSec] = useState<number>(() => initial.postPadSec ?? 0);
   const [selectedLapNo, setSelectedLapNo] = useState<number>(() => initial.selectedLapNo ?? 6);
   const [refLapNo, setRefLapNo] = useState<number>(() => initial.refLapNo ?? 6);
+  const [clipRange, setClipRange] = useState<ClipRange | null>(() => initial.clipRange ?? null);
 
   const [manualFloat, setManualFloat] = useState<boolean | null>(() =>
     initial.manualFloat === undefined ? null : initial.manualFloat
@@ -139,6 +142,7 @@ export default function App() {
     postPadSec,
     refLapNo,
     manualFloat,
+    clipRange,
     scrollY: typeof window !== 'undefined' ? Math.round(window.scrollY) : 0,
   };
 
@@ -158,7 +162,7 @@ export default function App() {
       window.removeEventListener('beforeunload', save);
       document.removeEventListener('visibilitychange', save);
     };
-  }, [sessionId, tab, Math.round(currentMs / 250), selectedLapNo, playbackRate, loopLap, lockLap, prePadSec, postPadSec, refLapNo, manualFloat]);
+  }, [sessionId, tab, Math.round(currentMs / 250), selectedLapNo, playbackRate, loopLap, lockLap, prePadSec, postPadSec, refLapNo, manualFloat, clipRange]);
 
   useEffect(() => {
     let scrollTimer = 0;
@@ -186,8 +190,16 @@ export default function App() {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const selectedLapObj = session.laps.find((l) => l.lapNumber === selectedLapNo);
   const activeLap = lockLap && selectedLapObj ? selectedLapObj : findLapForVideoMs(session.laps, currentMs);
-  const boundStartMs = lockLap ? Math.max(0, activeLap.startMs - prePadSec * 1000) : 0;
-  const boundEndMs = lockLap ? Math.min(session.videoDurationMs - 20, activeLap.endMs + postPadSec * 1000) : session.videoDurationMs - 20;
+  const boundStartMs = clipRange
+    ? Math.max(0, clipRange.startMs)
+    : lockLap
+      ? Math.max(0, activeLap.startMs - prePadSec * 1000)
+      : 0;
+  const boundEndMs = clipRange
+    ? Math.min(session.videoDurationMs - 20, clipRange.endMs)
+    : lockLap
+      ? Math.min(session.videoDurationMs - 20, activeLap.endMs + postPadSec * 1000)
+      : session.videoDurationMs - 20;
   const lapData = session.laps100ms[String(activeLap.lapNumber)] ?? null;
   const refData = refLapNo > 0 ? (session.laps100ms[String(refLapNo)] ?? null) : null;
 
@@ -202,6 +214,7 @@ export default function App() {
       }
     }
     setManualFloat(null);
+    setClipRange(null);
     setTab('studio');
     window.scrollTo({ top: 0 });
   }, []);
@@ -216,9 +229,19 @@ export default function App() {
   );
 
   const jumpToVideoMs = useCallback(
-    (ms: number) => {
+    (ms: number, clip?: ClipRange) => {
       const targetLap = findLapForVideoMs(session.laps, ms);
       setSelectedLapNo(targetLap.lapNumber);
+      if (clip) {
+        const cStart = Math.max(0, clip.startMs);
+        const cEnd = Math.min(session.videoDurationMs - 20, clip.endMs);
+        setClipRange({ label: clip.label, startMs: cStart, endMs: cEnd });
+        const clamped = Math.max(cStart, Math.min(cEnd, ms));
+        setCurrentMs(clamped);
+        if (videoRef.current) videoRef.current.currentTime = clamped / 1000;
+        return;
+      }
+      setClipRange(null);
       const lo = lockLap ? Math.max(0, targetLap.startMs - prePadSec * 1000) : 0;
       const hi = lockLap ? Math.min(session.videoDurationMs - 20, targetLap.endMs + postPadSec * 1000) : session.videoDurationMs - 20;
       const clamped = Math.max(lo, Math.min(hi, ms));
@@ -229,8 +252,9 @@ export default function App() {
   );
 
   const jumpVideoFromElsewhere = useCallback(
-    (ms: number) => {
-      jumpToVideoMs(ms);
+    (ms: number, clip?: ClipRange) => {
+      const startTarget = clip ? clip.startMs : ms;
+      jumpToVideoMs(startTarget, clip);
       if (videoRef.current && videoRef.current.paused) {
         videoRef.current.play().catch(() => {});
       }
@@ -242,7 +266,7 @@ export default function App() {
     const v = videoRef.current;
     if (!v) return;
     if (v.paused) {
-      if (lockLap && v.currentTime * 1000 >= boundEndMs - 30) {
+      if ((clipRange || lockLap) && v.currentTime * 1000 >= boundEndMs - 30) {
         v.currentTime = boundStartMs / 1000;
         setCurrentMs(boundStartMs);
       }
@@ -250,7 +274,7 @@ export default function App() {
     } else {
       v.pause();
     }
-  }, [lockLap, boundStartMs, boundEndMs]);
+  }, [clipRange, lockLap, boundStartMs, boundEndMs]);
 
   const toggleMute = useCallback(() => {
     setIsMuted((m) => {
@@ -306,7 +330,7 @@ export default function App() {
     let raf = 0;
     const tick = () => {
       const ms = v.currentTime * 1000;
-      if (lockLap && !v.paused && ms >= boundEndMs - 15) {
+      if ((clipRange || lockLap) && !v.paused && ms >= boundEndMs - 15) {
         if (loopLap) {
           v.currentTime = boundStartMs / 1000;
           setCurrentMs(boundStartMs);
@@ -343,7 +367,7 @@ export default function App() {
       v.removeEventListener('pause', onPause);
       v.removeEventListener('seeked', onSeeked);
     };
-  }, [loopLap, lockLap, boundStartMs, boundEndMs, activeLap.startMs, activeLap.endMs]);
+  }, [clipRange, loopLap, lockLap, boundStartMs, boundEndMs, activeLap.startMs, activeLap.endMs]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -500,6 +524,7 @@ export default function App() {
                     key={sec}
                     className={`btn mono ${lockLap && prePadSec === sec && postPadSec === sec ? 'btn-active' : ''}`}
                     onClick={() => {
+                      setClipRange(null);
                       setLockLap(true);
                       setPrePadSec(sec);
                       setPostPadSec(sec);
@@ -537,6 +562,8 @@ export default function App() {
                 playbackRate={playbackRate}
                 loopLap={loopLap}
                 lockLap={lockLap}
+                clipRange={clipRange}
+                onClearClip={() => setClipRange(null)}
                 prePadSec={prePadSec}
                 postPadSec={postPadSec}
                 boundStartMs={boundStartMs}
@@ -545,7 +572,10 @@ export default function App() {
                 onToggleFloat={handleToggleFloat}
                 onTogglePlay={togglePlay}
                 onToggleMute={toggleMute}
-                onToggleLock={() => setLockLap((v) => !v)}
+                onToggleLock={() => {
+                  setClipRange(null);
+                  setLockLap((v) => !v);
+                }}
                 onChangePrePad={setPrePadSec}
                 onChangePostPad={setPostPadSec}
                 onSeekMs={seekMs}
