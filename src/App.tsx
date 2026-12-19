@@ -92,6 +92,35 @@ export default function App() {
   const [selectedLapNo, setSelectedLapNo] = useState<number>(() => initial.selectedLapNo ?? 6);
   const [refLapNo, setRefLapNo] = useState<number>(() => initial.refLapNo ?? 6);
   const [clipRange, setClipRange] = useState<ClipRange | null>(() => initial.clipRange ?? null);
+  const [trackLen, setTrackLen] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem(`pacebox_len_${session.id}`));
+      return [650, 750, 850, 950].includes(saved) ? saved : (session.trackLengthMeters ?? 850);
+    } catch {
+      return session.trackLengthMeters ?? 850;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const saved = Number(localStorage.getItem(`pacebox_len_${session.id}`));
+      setTrackLen([650, 750, 850, 950].includes(saved) ? saved : (session.trackLengthMeters ?? 850));
+    } catch {
+      setTrackLen(session.trackLengthMeters ?? 850);
+    }
+  }, [session.id, session.trackLengthMeters]);
+
+  const handleChangeTrackLen = useCallback(
+    (len: number) => {
+      setTrackLen(len);
+      try {
+        localStorage.setItem(`pacebox_len_${session.id}`, String(len));
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [session.id]
+  );
 
   const [manualFloat, setManualFloat] = useState<boolean | null>(() =>
     initial.manualFloat === undefined ? null : initial.manualFloat
@@ -605,6 +634,7 @@ export default function App() {
               <TelemetryChart
                 activeLap={activeLap}
                 sessionDate={`${session.dateDisplay} · ${session.timeDisplay}`}
+                trackLengthMeters={trackLen}
                 lapData={lapData}
                 refData={refData}
                 refLapNo={refLapNo}
@@ -638,6 +668,7 @@ export default function App() {
                 key={l.id}
                 title={l.title}
                 sessionDate={`${session.dateDisplay} · ${session.timeDisplay}`}
+                trackLengthMeters={trackLen}
                 slides={l.slides}
                 lap={l}
                 onJumpVideo={jumpVideoFromElsewhere}
@@ -647,7 +678,14 @@ export default function App() {
         )}
 
         {tab === 'corners' && <CornerDeepDive session={session} onJumpVideo={jumpVideoFromElsewhere} />}
-        {tab === 'overview' && <OverviewAndPlan session={session} onJumpVideo={jumpVideoFromElsewhere} />}
+        {tab === 'overview' && (
+          <OverviewAndPlan
+            session={session}
+            trackLen={trackLen}
+            onChangeTrackLen={handleChangeTrackLen}
+            onJumpVideo={jumpVideoFromElsewhere}
+          />
+        )}
         {tab === 'proofs' && (
           <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 16 }}>
             <LapCarousel

@@ -5,12 +5,13 @@ import type { CarouselSlide, ClipRange, LapRecord } from '../types/telemetry';
 interface Props {
   title?: string;
   sessionDate?: string;
+  trackLengthMeters?: number;
   slides: CarouselSlide[];
   lap?: LapRecord;
   onJumpVideo?: (videoMs: number, clip?: ClipRange) => void;
 }
 
-export function LapCarousel({ title, sessionDate, slides, lap, onJumpVideo }: Props) {
+export function LapCarousel({ title, sessionDate, trackLengthMeters = 850, slides, lap, onJumpVideo }: Props) {
   const storageKey = lap ? `pacebox_car_${lap.id}` : title ? `pacebox_car_${title.slice(0, 20)}` : '';
   const [idx, setIdx] = useState(() => {
     if (!storageKey) return 0;
@@ -103,6 +104,12 @@ export function LapCarousel({ title, sessionDate, slides, lap, onJumpVideo }: Pr
               <span className="ro-lbl">Lap Time</span>
               <span className={`ro-val mono ${lap.lapNumber === 6 ? 'c-green' : lap.lapNumber === 9 ? 'c-red' : ''}`}>{lap.lapTime}</span>
             </div>
+            {lap.lapNumber >= 1 && lap.lapNumber <= 10 && (
+              <div className="ro-cell">
+                <span className="ro-lbl">Avg Speed ({trackLengthMeters} m)</span>
+                <span className="ro-val mono">{((trackLengthMeters / (lap.durMs / 1000)) * 3.6).toFixed(2)} km/h</span>
+              </div>
+            )}
             <div className="ro-cell">
               <span className="ro-lbl">vs PB (Personal Best: 00:51.113)</span>
               <span className="ro-val mono">{lap.delta}</span>

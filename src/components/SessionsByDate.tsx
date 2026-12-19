@@ -133,6 +133,21 @@ export function SessionsByDate({ sessions, activeSessionId, onSelectSession }: P
                     <div style={{ textAlign: 'right' }}>
                       <div className="mono c-green" style={{ fontSize: 18, fontWeight: 700 }} title="PB (Personal Best)">{s.bestLapStr}</div>
                       <div className="mono muted" style={{ fontSize: 10.5 }}>Opt (Optimal) 00:{s.stats.optimalSectorSum.toFixed(2)}</div>
+                      {(() => {
+                        let len = s.trackLengthMeters ?? 850;
+                        try {
+                          const saved = Number(localStorage.getItem(`pacebox_len_${s.id}`));
+                          if ([650, 750, 850, 950].includes(saved)) len = saved;
+                        } catch {
+                          // ignore
+                        }
+                        const pbAvg = (len / (s.bestLapMs / 1000)) * 3.6;
+                        return (
+                          <div className="mono muted" style={{ fontSize: 10.5 }} title="Average speed on PB (Personal Best) lap in km/h (Kilometers Per Hour)">
+                            PB Avg {pbAvg.toFixed(2)} km/h ({len} m)
+                          </div>
+                        );
+                      })()}
                     </div>
                     <ChevronRight size={18} className="muted" />
                   </div>

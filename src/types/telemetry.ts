@@ -106,6 +106,10 @@ export interface SessionData {
   title: string;
   track: string;
   category: string;
+  /** Official track length in meters (editable in UI if venue lists multiple configs) */
+  trackLengthMeters?: number;
+  /** True only if source video/file embeds real GPS speed telemetry */
+  gpsAvailable?: boolean;
   driver: string;
   /** Sortable ISO 8601 timestamp, e.g. "2026-12-19T19:14:00+05:30" */
   dateIso: string;

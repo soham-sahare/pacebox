@@ -6,6 +6,7 @@ import { Select } from './Select';
 interface Props {
   activeLap: LapRecord;
   sessionDate: string;
+  trackLengthMeters?: number;
   lapData: Lap100msData | null;
   refData: Lap100msData | null;
   refLapNo: number;
@@ -20,6 +21,7 @@ type ZoomWindow = 'full' | '12s' | '5s';
 export function TelemetryChart({
   activeLap,
   sessionDate,
+  trackLengthMeters = 850,
   lapData,
   refData,
   refLapNo,
@@ -290,6 +292,12 @@ export function TelemetryChart({
         <div className="ro-cell">
           <span className="ro-lbl">State (WOT = Wide Open Throttle)</span>
           <span className={`pill ${stCls}`}>{stLbl}</span>
+        </div>
+        <div className="ro-cell" title="Average lap speed from RaceFacer lap time and selected track length (km/h = Kilometers Per Hour)">
+          <span className="ro-lbl">Lap Avg Speed ({trackLengthMeters} m)</span>
+          <span className="ro-val mono">
+            {((trackLengthMeters / (activeLap.durMs / 1000)) * 3.6).toFixed(2)} km/h
+          </span>
         </div>
       </div>
       <div className="muted" style={{ fontSize: 11.5, marginTop: 7 }}>

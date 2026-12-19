@@ -29,9 +29,9 @@ Minimal, mobile-responsive go-karting telemetry and onboard video review studio 
   - Inner-only auto-scroll (`Follow` toggle via crosshair icon) — scrolls inside the table container without hijacking page scroll or pushing the video off-screen.
 
 ### 4. Laps 1–11 Carousels, Corners & Action Plan
-- **Laps (`OUT → L11`):** separate individual `960×540` images (zero stitched overview contact sheets), clickable bottom dot-and-timestamp markers, lap time / delta / video window readout directly below, `S1–S5 (Sector 1–5)` chips, `Did Best` / `Needs Update` boxes, lightbox zoom, and icon Play button to scrub the video to that exact frame.
+- **Laps (`OUT → L11`):** separate individual `960×540` images (zero stitched overview contact sheets), clickable bottom dot-and-timestamp markers, lap time / `Avg Speed` / delta / video window readout directly below, `S1–S5 (Sector 1–5)` chips, `Did Best` / `Needs Update` boxes, lightbox zoom, and icon Play button to scrub the video to that exact frame.
 - **Corners (`T1–T16`):** entry, braking/trail/coast, turn-in/apex, steering/scrubbing, exit throttle, explicit `Did Best` / `Needs Update` notes, and exact `100 ms` `lift_ms` / `min_ms` / `pickup_ms` / `off_dur_ms` / `mean_rms` comparison tables across `L4, L5, L6 PB, L7, L8, L10`.
-- **Sectors & Plan:** podium standings, interactive lap progression chart, `S1–S5` heatmap with `Opt (Optimal)` sector sum, full **`All Laps`** and **`All Corners`** `Did Best` vs. `Needs Update` matrices, ranked mistakes (in tenths/lap), and a persistent per-session checklist.
+- **Sectors & Plan:** podium standings, interactive lap progression chart, **Speed Breakdown** card (editable `Track Length` custom `<Select />` for `650 / 750 / 850 / 950 m`, exact per-lap/PB/clean/session/podium/Opt average `km/h (Kilometers Per Hour)`, plus honest **Est. (Estimated)** top & hairpin speed ranges when `gpsAvailable: false`), **Achievable Time (If Time Not Lost)** card (proven `Opt` sum, `PB → Opt` sector bridge, clean-execution ceiling, and full-session time-saved scenarios), `S1–S5` heatmap with `Avg km/h` column and `Opt (Optimal)` sector sum, full **`All Laps`** and **`All Corners`** `Did Best` vs. `Needs Update` matrices, ranked mistakes (in tenths/lap), and a persistent per-session checklist.
 - **Proofs:** RaceFacer screenshots, aerial map reference, side-by-side apex comparisons (`L4 / L6 PB / L7 / L10` and `L6 PB vs L9 Crash`), and `11× S/F (Start/Finish)` sync verification.
 
 ### 5. UI Conventions
@@ -60,6 +60,8 @@ Refreshing the browser restores your exact position from `localStorage`:
 - **PB (Personal Best):** `00:51.113` (Lap 6, `04:39.69 → 05:30.80`) — `-0.372s` ahead of P2 Subodh (`00:51.485`), `-0.498s` ahead of P3 Ayush (`00:51.611`)
 - **Clean-Lap Consistency (`L4–L8`):** `51.534s` mean (`σ = 0.363s`); sub-52 laps (`L4, L5, L6, L8`) mean `51.400s` (`σ = 0.232s`)
 - **Opt (Optimal) Sector Sum (`L4–L10` bests):** `00:50.45s` (`S1: 10.83` L7 + `S2: 15.22` L5/L6 + `S3: 7.21` L8 + `S4: 10.11` L4 + `S5: 7.08` L6)
+- **Achievable Time (if time not lost):** proven single-lap **`00:50.45s`** (`−0.663s` vs. `L6 PB`); clean-execution ceiling **`49.8–50.2s`**; 10-lap total drops from `09:10.231` to **`08:44.248`** (no L9 crash, `−25.983s`), **`08:40.455`** (`L4–L10` @ PB, `−29.776s`), or **`08:35.814`** (`L4–L10` @ Opt, `−34.417s`).
+- **Speed & GPS Check (`gpsAvailable: false`):** Original DJI MP4 embeds `djmd` (gyro/exposure) only — zero GPS speed track. Default `850 m` listed config gives **PB avg `59.87 km/h`**, **Clean `L4–L8` avg `59.38 km/h`**, **Session `L1–L10` avg `55.61 km/h`** (`58.21 km/h` excl. L9), **Est. top `76.6–82.6 km/h`** (`650 m` older layout ref: PB avg `45.78 km/h`, est. top `58.6–63.2 km/h`).
 - **Key Incident (Lap 9, `01:17.096`, `+25.983s`):** Turn 4 wide entry (`07:22.290`) → dusty outside marbles + extra left lock (`07:23.290–.806`) → first contact (`07:24.289`, `diff 28.00`) → peak impact (`07:24.306`, `diff 31.25`) → chassis thud (`07:24.406`, `RMS 0.465`) → rebound (`.489–.506`).
 - **S/F (Start/Finish) Sync Anchor:** `t0 = 00:14.100` (`±0.05s` verified across all 11 crossings).
 
