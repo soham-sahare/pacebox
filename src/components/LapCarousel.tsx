@@ -163,9 +163,9 @@ export function LapCarousel({ title, sessionDate, trackLengthMeters = 850, slide
 
       {lap && (
         <div style={{ padding: '12px 14px', borderTop: '1px solid var(--border)', background: 'transparent' }}>
-          {lap.sectors.length === 5 && (
+          {lap.sectors.length === 3 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-              {['S1 (Sector 1: S/F→T4)', 'S2 (Sector 2: T4→T9)', 'S3 (Sector 3: T9→T12)', 'S4 (Sector 4: T12→T15)', 'S5 (Sector 5: T15→S/F)'].map((lbl, i) => (
+              {['S1 (Sector 1: S/F→T4)', 'S2 (Sector 2: T4→T12)', 'S3 (Sector 3: T12→S/F)'].map((lbl, i) => (
                 <span key={lbl} className="pill p-muted mono">
                   <span className="muted">{lbl}:</span>{' '}
                   <strong style={{ color: 'var(--text)' }}>{lap.sectors[i].toFixed(2)}s</strong>
@@ -176,11 +176,11 @@ export function LapCarousel({ title, sessionDate, trackLengthMeters = 850, slide
           <p style={{ fontSize: 13.2, color: 'var(--text-soft)' }}>{lap.summary}</p>
           <div className="gw-grid">
             <div className="gw-box gw-good">
-              <div className="c-green" style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>Did Best</div>
+              <div className="c-green" style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>Best</div>
               {lap.good}
             </div>
             <div className="gw-box gw-wrong">
-              <div className="c-amber" style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>Needs Update</div>
+              <div className="c-amber" style={{ fontSize: 10.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>Wrong</div>
               {lap.wrong}
             </div>
           </div>

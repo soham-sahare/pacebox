@@ -41,14 +41,12 @@ export function TrackMap({ corners, activeLap, sessionDate, currentMs, onSeekMs 
     const path = pathRef.current;
     if (!path) return;
     const total = path.getTotalLength();
-    // Offset slightly because S/F line sits near x=215 (~65px into path starting at x=150)
     const sfOffset = 65;
     const pt = path.getPointAtLength((sfOffset + progress * total) % total);
     setDotPos({ x: pt.x, y: pt.y });
-  }, [progress]);
+  }, [progress, showIgMap]);
 
   const jumpCorner = (c: CornerInfo) => {
-    // Jump inside currently selected lap (or L6 PB if on out-lap / pit-in)
     if (activeLap.lapNumber >= 1 && activeLap.lapNumber <= 10) {
       const scaled =
         activeLap.lapNumber === 9 && c.l6StartMs > 10000
@@ -66,17 +64,17 @@ export function TrackMap({ corners, activeLap, sessionDate, currentMs, onSeekMs 
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
         <div>
-          <strong style={{ fontSize: 13.5 }}>Track Map (T1–T16 = Turn 1–16)</strong>{' '}
+          <strong style={{ fontSize: 13.5 }}>Turn Order Map (T1–T16)</strong>{' '}
           <span className="pill p-info mono" style={{ marginLeft: 4 }}>{sessionDate}</span>
           <div className="muted" style={{ fontSize: 11 }}>
-            Click any pin to seek video &middot; Dot moves live with playhead
+            Tap a turn pin to jump video &middot; Real racing lines are drawn on each turn photo in <strong>Corners</strong>
           </div>
         </div>
         <button
           className={`btn btn-icon ${showIgMap ? 'btn-active' : ''}`}
           onClick={() => setShowIgMap((v) => !v)}
-          title={showIgMap ? 'Show schematic track map' : 'Show uploaded Instagram aerial map'}
-          aria-label={showIgMap ? 'Show schematic track map' : 'Show uploaded aerial map'}
+          title={showIgMap ? 'Show turn order map' : 'Show uploaded Instagram aerial map'}
+          aria-label={showIgMap ? 'Show turn order map' : 'Show uploaded aerial map'}
         >
           {showIgMap ? <MapIcon size={14} /> : <ImageIcon size={14} />}
         </button>
@@ -90,7 +88,7 @@ export function TrackMap({ corners, activeLap, sessionDate, currentMs, onSeekMs 
             style={{ width: '100%', borderRadius: 9, border: '1px solid var(--border)' }}
           />
           <div className="callout" style={{ fontSize: 11.5 }}>
-            <strong>Note:</strong> IMG_9435.jpg carries Instagram&rsquo;s <strong>&ldquo;AI content&rdquo;</strong> badge and shows disconnected dead-end tyre walls. Corner pins &amp; live tracking use our onboard-verified Lap 6 sequence schematic.
+            <strong>Note:</strong> IMG_9435.jpg carries Instagram&rsquo;s <strong>&ldquo;AI content&rdquo;</strong> badge and shows disconnected dead-end tyre walls. Use the real onboard photos in <strong>Corners</strong> for accurate racing lines.
           </div>
         </div>
       ) : (
@@ -105,7 +103,7 @@ export function TrackMap({ corners, activeLap, sessionDate, currentMs, onSeekMs 
           </g>
 
           <path d={TRACK_D} fill="none" stroke="#253249" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" />
-          <path ref={pathRef} d={TRACK_D} fill="none" stroke="#38bdf8" strokeWidth="2.2" strokeDasharray="6 6" opacity="0.85" />
+          <path ref={pathRef} d={TRACK_D} fill="none" stroke="#38bdf8" strokeWidth="2" strokeDasharray="6 6" opacity="0.75" />
 
           {/* S/F line */}
           <line x1="215" y1="308" x2="215" y2="342" stroke="#00e676" strokeWidth="5" />
@@ -148,8 +146,8 @@ export function TrackMap({ corners, activeLap, sessionDate, currentMs, onSeekMs 
               <circle r="7" fill={activeLap.lapNumber === 9 && relMs >= 9850 && relMs < 29500 ? '#ff3d57' : '#00e676'} stroke="#fff" strokeWidth="2.2" />
             </g>
           )}
-          <text x="748" y="382" textAnchor="end" fill="var(--muted)" fontSize="9.5" fontStyle="italic">
-            *Onboard-verified turn sequence (not GPS — Global Positioning System — scale)
+          <text x="748" y="382" textAnchor="end" fill="var(--muted)" fontSize="9.2" fontStyle="italic">
+            *Turn order only (not real track shape / not GPS) — lines are drawn on real turn photos
           </text>
         </svg>
       )}

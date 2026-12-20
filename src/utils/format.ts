@@ -32,7 +32,7 @@ export const ZONE_MAP: [number, number, string, string][] = [
   [30500, 31750, 'T10–11 Link', 'Build top speed straight toward crest island brake point.'],
   [31750, 34250, 'T11 Crest Right', 'Controlled straight-line brake; sacrifice entry for T12 switchback.'],
   [34250, 36750, 'T12 Crest Left', 'Smooth R→L weight transfer; throttle down earliest exiting left.'],
-  [36750, 40500, 'T13 Sweep Left', 'Flat-out feeder (L4 best S4: 10.11s!).'],
+  [36750, 40500, 'T13 Sweep Left', 'Flat-out feeder (L4 best S3: 17.37s!).'],
   [40500, 43750, 'T14 Right Switch', 'Single straight-line brake check; keep left-center for T15.'],
   [43750, 46250, 'T15 Setup Hairpin', 'Sacrifice deep entry speed to line straight at T16 kerb.'],
   [46250, 48250, 'T16 Final Apex', 'KEY CORNER: kiss red/white left kerb (L6 PB 05:26.92) & slam WOT!'],

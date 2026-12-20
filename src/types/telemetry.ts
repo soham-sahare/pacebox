@@ -42,6 +42,22 @@ export interface LapRecord {
   slides: CarouselSlide[];
 }
 
+export interface CornerRacingLine {
+  shape: 'sweeper' | 'hairpin' | 'chicane' | 'launch';
+  trackWidthKw: number;
+  /** Lateral distance in Kart Widths (0 = inner/left edge, 5 = outer/right edge) at [entry, brake/turnIn, apex, exit] */
+  opt: [number, number, number, number];
+  /** Actual observed lateral distance (KW) at [entry, brake/turnIn, apex, exit] */
+  act: [number, number, number, number];
+  actualLabel: string;
+  dustOutside?: boolean;
+  apexGapLabel: string;
+  entryPos: string;
+  brakePos: string;
+  apexPos: string;
+  exitPos: string;
+}
+
 export interface CornerInfo {
   id: string;
   name: string;
@@ -59,6 +75,10 @@ export interface CornerInfo {
   exit: string;
   didBest?: string;
   needsUpdate?: string;
+  image?: string;
+  /** Individual photos when a corner entry groups two numbered turns (e.g. T5 & T6, T11 & T12) */
+  extraImages?: { label: string; src: string; videoMs: number }[];
+  racingLine?: CornerRacingLine;
 }
 
 export interface MistakeItem {
@@ -70,6 +90,7 @@ export interface MistakeItem {
   color: 'red' | 'amber' | 'cyan';
   seekMs: number;
   desc: string;
+  image?: string;
 }
 
 export interface ActionItem {
@@ -79,6 +100,7 @@ export interface ActionItem {
   title: string;
   seekMs: number;
   detail: string;
+  image?: string;
 }
 
 export interface CornerMsStat {

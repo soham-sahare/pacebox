@@ -3,6 +3,7 @@ import { Check, PlayCircle } from 'lucide-react';
 import type { ClipRange, SessionData } from '../types/telemetry';
 import { fmtLap } from '../utils/format';
 import { Select } from './Select';
+import { TurnPhotoOverlay } from './TurnPhotoOverlay';
 
 interface Props {
   session: SessionData;
@@ -55,16 +56,39 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
   const ceilParts = session.stats.targetCeiling.match(/\d+(?:\.\d+)?/g)?.map(Number) ?? [];
   const ceilLo = ceilParts.length >= 1 ? Math.min(...ceilParts) : null;
   const ceilHi = ceilParts.length >= 2 ? Math.max(...ceilParts) : ceilLo;
-  const pbToOptBridge = [0, 1, 2, 3, 4]
+  const pbToOptBridge = [0, 1, 2]
     .map((i) => ({
       sector: `S${i + 1}`,
       owner: session.stats.optimalSectorOwners[i],
       gain: l6.sectors[i] - session.stats.optimalSectors[i],
     }))
     .filter((x) => x.gain >= 0.005);
-  const bestS = [0, 1, 2, 3, 4].map((i) =>
+  const bestS = [0, 1, 2].map((i) =>
     Math.min(...timedLaps.filter((l) => l.lapNumber >= 4 && l.lapNumber !== 9).map((l) => l.sectors[i]))
   );
+  const sectorDefs = [
+    {
+      idx: 0,
+      id: 'S1',
+      name: 'Sector 1 · S/F → T4',
+      sub: 'Opening sweepers & T4 fast left',
+      cornerIds: ['T1', 'T2', 'T3', 'T4'],
+    },
+    {
+      idx: 1,
+      id: 'S2',
+      name: 'Sector 2 · T4 → T12',
+      sub: 'Chicanes & hairpins (T5–T6, T7, T9, T11–T12)',
+      cornerIds: ['T5-T6', 'T7', 'T8', 'T9', 'T10', 'T11-T12'],
+    },
+    {
+      idx: 2,
+      id: 'S3',
+      name: 'Sector 3 · T12 → S/F',
+      sub: 'Exit flow & final T16 launch',
+      cornerIds: ['T13', 'T14', 'T15', 'T16'],
+    },
+  ];
 
   // Progression SVG chart
   const W = 680;
@@ -78,6 +102,7 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
   const poly = timedLaps.map((l, i) => `${xOf(i).toFixed(1)},${yOf(l.durMs / 1000).toFixed(1)}`).join(' ');
 
   const doneCount = session.actionPlan.filter((a) => checked[a.id]).length;
+  const [secView, setSecView] = useState<'photo' | 'line'>('photo');
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -86,7 +111,7 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
         <div className="kpi k-green"><div className="kl">PB (Personal Best · L6)</div><div className="kv mono c-green">{session.bestLapStr}</div><div className="ks">{session.position} &middot; {session.totalLaps} Laps</div></div>
         <div className="kpi"><div className="kl">Gap to P2 / P3 (Position 2/3)</div><div className="kv mono">-0.372s</div><div className="ks">Subodh 51.485 &middot; Ayush 51.611</div></div>
         <div className="kpi"><div className="kl">L4–L8 Avg / σ (Std. Deviation)</div><div className="kv mono">{session.stats.cleanAvgL4L8.toFixed(3)}s</div><div className="ks">σ = {session.stats.cleanStdevL4L8.toFixed(3)}s (sub-52: 51.400s)</div></div>
-        <div className="kpi k-amber"><div className="kl">Opt (Optimal Sector Sum)</div><div className="kv mono c-amber">00:{session.stats.optimalSectorSum.toFixed(2)}</div><div className="ks">Best S1–S5 (Sector 1–5) from L4–L10</div></div>
+        <div className="kpi k-amber"><div className="kl">Opt (Optimal 3-Sector Sum)</div><div className="kv mono c-amber">00:{session.stats.optimalSectorSum.toFixed(2)}</div><div className="ks">Best S1–S3 (Sector 1–3) from L4–L10</div></div>
         <div className="kpi"><div className="kl">Target Ceiling</div><div className="kv mono c-cyan">{session.stats.targetCeiling}</div><div className="ks">Fixing T16, T7, T9 &amp; T11–T12</div></div>
         <div className="kpi k-red"><div className="kl">Lap 9 Incident Loss</div><div className="kv mono c-red">+{(session.stats.l9LossMs / 1000).toFixed(3)}s</div><div className="ks">T4 barrier @ 07:24.289</div></div>
       </div>
@@ -280,7 +305,7 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
           <div>
             <strong style={{ fontSize: 14.5 }}>Achievable Time (If Time Not Lost)</strong>
             <div className="muted" style={{ fontSize: 11.5 }}>
-              Built from verified S1–S5 (Sector 1–5) bests, L4–L10 flying-lap deltas vs. PB (Personal Best), and ranked corner mistakes.
+              Built from verified S1–S3 (Sector 1–3) bests, L4–L10 flying-lap deltas vs. PB (Personal Best), and ranked corner mistakes.
             </div>
           </div>
           <span className="pill p-info mono">PB {l6.lapTime} &rarr; Opt {fmtLap(optSec)}</span>
@@ -417,16 +442,96 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
         )}
       </div>
 
-      {/* Verified S1-S5 Heatmap */}
+      {/* Visual 3-Sector Overview (S1, S2, S3) with real corner/turn/chicane photos */}
       <div className="card">
-        <strong style={{ fontSize: 14.5 }}>Frame-Matched Sector Telemetry (S1–S5, click row to watch lap)</strong>{' '}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+          <div>
+            <strong style={{ fontSize: 14.5 }}>3 Sectors — All 16 Turns &amp; Chicanes (S1–S3)</strong>
+            <div className="muted" style={{ fontSize: 11.5 }}>
+              Every single turn (T1–T16) with racing lines drawn directly on the real onboard photos. Tap any photo to play that clip.
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${secView === 'photo' ? 'btn-active' : ''}`}
+              onClick={() => setSecView('photo')}
+            >
+              Lines on Photos
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${secView === 'line' ? 'btn-active' : ''}`}
+              onClick={() => setSecView('line')}
+            >
+              Clean Photos
+            </button>
+            <span className="pill p-info mono">Opt 00:{session.stats.optimalSectorSum.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="sec-card-grid">
+          {sectorDefs.map((sec) => {
+            const pbVal = l6.sectors[sec.idx];
+            const bestVal = session.stats.optimalSectors[sec.idx];
+            const owner = session.stats.optimalSectorOwners[sec.idx];
+            const corners = sec.cornerIds
+              .map((id) => session.corners.find((c) => c.id === id))
+              .filter((c): c is NonNullable<typeof c> => !!c);
+            return (
+              <div key={sec.id} className="sec-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
+                  <div>
+                    <strong style={{ fontSize: 13.5 }}>{sec.name}</strong>
+                    <div className="muted" style={{ fontSize: 11 }}>{sec.sub}</div>
+                  </div>
+                  <div style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <div className="mono c-green" style={{ fontSize: 14, fontWeight: 700 }}>{bestVal.toFixed(2)}s</div>
+                    <div className="mono muted" style={{ fontSize: 10 }}>Best ({owner}) · PB {pbVal.toFixed(2)}s</div>
+                  </div>
+                </div>
+                <div className="sec-thumb-grid">
+                  {corners.map((c) => {
+                    const showOverlay = secView === 'photo';
+                    const entries =
+                      c.extraImages && c.extraImages.length > 0
+                        ? c.extraImages.map((ei) => ({ id: ei.label, src: ei.src, ms: ei.videoMs, endMs: ei.videoMs + 2000 }))
+                        : [{ id: c.id, src: c.image ?? '', ms: l6.startMs + c.l6StartMs, endMs: Math.min(l6.endMs, l6.startMs + c.l6EndMs + 1000) }];
+                    return entries.map((e) => (
+                      <div key={e.id} style={{ position: 'relative' }}>
+                        <TurnPhotoOverlay
+                          turnId={e.id}
+                          compact
+                          defaultLines={showOverlay}
+                          showControls={false}
+                          onPlay={() =>
+                            onJumpVideo(e.ms, {
+                              label: `L6 ${e.id}`,
+                              startMs: Math.max(l6.startMs, e.ms - 1200),
+                              endMs: e.endMs,
+                            })
+                          }
+                        />
+                      </div>
+                    ));
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Verified S1-S3 Heatmap */}
+      <div className="card">
+        <strong style={{ fontSize: 14.5 }}>3-Sector Times &amp; Speeds (S1–S3, click row to watch lap)</strong>{' '}
         <span className="pill p-info mono" style={{ marginLeft: 8 }}>{session.dateDisplay} &middot; {session.timeDisplay}</span>
         <div className="tbl-scroll" style={{ marginTop: 10, maxHeight: 'none' }}>
           <table className="data-tbl">
             <thead>
               <tr>
                 <th>Lap</th><th>RaceFacer</th><th>Avg km/h ({trackLen} m)</th><th>Video Window</th>
-                <th>S1 (Sector 1: S/F→T4)</th><th>S2 (Sector 2: T4→T9)</th><th>S3 (Sector 3: T9→T12)</th><th>S4 (Sector 4: T12→T15)</th><th>S5 (Sector 5: T15→S/F)</th>
+                <th>S1 (Sector 1: S/F→T4)</th><th>S2 (Sector 2: T4→T12)</th><th>S3 (Sector 3: T12→S/F)</th>
               </tr>
             </thead>
             <tbody>
@@ -455,7 +560,7 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
               );
               })}
               <tr style={{ background: 'rgba(192,132,252,0.12)', fontWeight: 700, cursor: 'default' }}>
-                <td colSpan={4} className="c-purple">Optimal Sector Sum (L4–L10 Bests = 00:{session.stats.optimalSectorSum.toFixed(2)} · {optSpeed.toFixed(2)} km/h)</td>
+                <td colSpan={4} className="c-purple">Optimal 3-Sector Sum (L4–L10 Bests = 00:{session.stats.optimalSectorSum.toFixed(2)} · {optSpeed.toFixed(2)} km/h)</td>
                 {session.stats.optimalSectors.map((v, i) => (
                   <td key={i} className="mono c-purple">{v.toFixed(2)}<span className="sub-d">{session.stats.optimalSectorOwners[i]}</span></td>
                 ))}
@@ -468,7 +573,7 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
       {/* All-Laps Did Best vs Needs Update Matrix */}
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-          <strong style={{ fontSize: 14.5 }}>All Laps — Did Best vs. Needs Update (OUT → L11)</strong>
+          <strong style={{ fontSize: 14.5 }}>All Laps — Best vs. Wrong (OUT → L11)</strong>
           <span className="pill p-info mono">{session.dateDisplay} &middot; {session.timeDisplay}</span>
         </div>
         <div className="tbl-scroll" style={{ maxHeight: 'none' }}>
@@ -477,8 +582,8 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
               <tr>
                 <th>Lap</th>
                 <th>Time / Window</th>
-                <th>Did Best</th>
-                <th>Needs Update</th>
+                <th>Best</th>
+                <th>Wrong</th>
               </tr>
             </thead>
             <tbody>
@@ -510,17 +615,18 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
       {/* All-Corners Did Best vs Needs Update Matrix */}
       <div className="card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 10 }}>
-          <strong style={{ fontSize: 14.5 }}>All Corners &amp; Chicanes — Did Best vs. Needs Update (T1–T16)</strong>
+          <strong style={{ fontSize: 14.5 }}>All Turns (T1–T16) — Best, Wrong &amp; How to Improve</strong>
           <span className="muted" style={{ fontSize: 11.5 }}>Click any row to watch on PB lap</span>
         </div>
         <div className="tbl-scroll" style={{ maxHeight: 'none' }}>
           <table className="data-tbl">
             <thead>
               <tr>
-                <th>Corner</th>
+                <th>Photos</th>
+                <th>Turn</th>
                 <th>Type</th>
-                <th>Did Best</th>
-                <th>Needs Update</th>
+                <th>Best</th>
+                <th>Wrong / How to Improve</th>
               </tr>
             </thead>
             <tbody>
@@ -535,6 +641,17 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
                     })
                   }
                 >
+                  <td style={{ width: c.extraImages ? 108 : 108 }}>
+                    {c.extraImages && c.extraImages.length > 0 ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                        {c.extraImages.map((ei) => (
+                          <img key={ei.src} src={ei.src} alt={`${ei.label}`} className="tbl-corner-thumb" loading="lazy" />
+                        ))}
+                      </div>
+                    ) : c.image ? (
+                      <img src={c.image} alt={`${c.id} ${c.name}`} className="tbl-corner-thumb" loading="lazy" />
+                    ) : null}
+                  </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <strong className="mono">{c.id}</strong>
                     <span className="sub-d">{c.dir}</span>
@@ -554,7 +671,7 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
       {/* Ranked Mistakes + Action Plan */}
       <div className="two-col">
         <div className="card">
-          <strong style={{ fontSize: 15 }}>Ranked Driving Mistakes (Tenths / Lap)</strong>
+          <strong style={{ fontSize: 15 }}>Top Mistakes (Time Lost Per Lap)</strong>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
             {session.mistakes.map((m) => (
               <div key={m.rank} style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 10, padding: '11px 12px' }}>
@@ -563,7 +680,24 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
                   <span className={`mono ${m.color === 'red' ? 'c-red' : m.color === 'amber' ? 'c-amber' : 'c-cyan'}`} style={{ fontWeight: 800, fontSize: 12 }}>{m.cost}</span>
                 </div>
                 <div className="mbar-bg"><div className={`mbar-fg mbar-${m.color}`} style={{ width: `${m.pct}%` }} /></div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'nowrap' }}>
+                  {m.image && (
+                    <img
+                      src={m.image}
+                      alt={`${m.corner} view`}
+                      className="item-thumb"
+                      loading="lazy"
+                      onClick={() => {
+                        const isL9Crash = m.rank === 5;
+                        onJumpVideo(isL9Crash ? 442290 : m.seekMs - 2000, {
+                          label: `#${m.rank} ${m.corner}`,
+                          startMs: isL9Crash ? 442290 : Math.max(0, m.seekMs - 2000),
+                          endMs: isL9Crash ? 446000 : m.seekMs + 2500,
+                        });
+                      }}
+                      title={`Click to play ${m.corner} clip`}
+                    />
+                  )}
                   <p style={{ fontSize: 12.2, color: 'var(--text-soft)', flex: 1 }}>{m.desc}</p>
                   <button
                     className="btn btn-icon"
@@ -588,7 +722,7 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
 
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-            <strong style={{ fontSize: 15 }}>Next-Session Action Plan</strong>
+            <strong style={{ fontSize: 15 }}>How to Improve Next Session</strong>
             <span className="mono c-green" style={{ fontSize: 12, fontWeight: 700 }}>{doneCount} / {session.actionPlan.length} done</span>
           </div>
           <div className="mbar-bg" style={{ marginBottom: 14 }}>
@@ -605,23 +739,44 @@ export function OverviewAndPlan({ session, trackLen, onChangeTrackLen, onJumpVid
                     <span className="mono c-green" style={{ fontSize: 11.5, fontWeight: 700 }}>{a.gain}</span>
                   </div>
                   <strong style={{ fontSize: 13.5, textDecoration: done ? 'line-through' : 'none', color: done ? 'var(--muted)' : 'var(--text)' }}>{a.title}</strong>
-                  <p style={{ fontSize: 12, color: 'var(--text-soft)', marginTop: 3 }}>{a.detail}</p>
-                  <button
-                    className="btn btn-icon"
-                    style={{ marginTop: 6 }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onJumpVideo(Math.max(0, a.seekMs - 2000), {
-                        label: `${a.tag} Cue`,
-                        startMs: Math.max(0, a.seekMs - 2000),
-                        endMs: a.seekMs + 2500,
-                      });
-                    }}
-                    title={`Play only ${a.tag} cue clip`}
-                    aria-label={`Play ${a.tag} cue clip`}
-                  >
-                    <PlayCircle size={13} />
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 6 }}>
+                    {a.image && (
+                      <img
+                        src={a.image}
+                        alt={`${a.tag} visual cue`}
+                        className="item-thumb"
+                        loading="lazy"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onJumpVideo(Math.max(0, a.seekMs - 2000), {
+                            label: `${a.tag} Cue`,
+                            startMs: Math.max(0, a.seekMs - 2000),
+                            endMs: a.seekMs + 2500,
+                          });
+                        }}
+                        title={`Click to play ${a.tag} cue clip`}
+                      />
+                    )}
+                    <div style={{ flex: 1 }}>
+                      <p style={{ fontSize: 12, color: 'var(--text-soft)' }}>{a.detail}</p>
+                      <button
+                        className="btn btn-icon"
+                        style={{ marginTop: 6 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onJumpVideo(Math.max(0, a.seekMs - 2000), {
+                            label: `${a.tag} Cue`,
+                            startMs: Math.max(0, a.seekMs - 2000),
+                            endMs: a.seekMs + 2500,
+                          });
+                        }}
+                        title={`Play only ${a.tag} cue clip`}
+                        aria-label={`Play ${a.tag} cue clip`}
+                      >
+                        <PlayCircle size={13} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
             );

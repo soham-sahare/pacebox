@@ -1,6 +1,7 @@
 import { PlayCircle } from 'lucide-react';
 import type { ClipRange, SessionData } from '../types/telemetry';
 import { fmtMs } from '../utils/format';
+import { TurnPhotoOverlay } from './TurnPhotoOverlay';
 
 interface Props {
   session: SessionData;
@@ -11,8 +12,8 @@ const CORNER_LABELS: [string, string, string][] = [
   ['T4', 'T4 (Turn 4) Sweeping Left', 'threshold RMS (Root Mean Square) 0.410 · L9 crash zone'],
   ['T7', 'T7 (Turn 7) Right Hairpin', 'threshold RMS (Root Mean Square) 0.395 · marshal-stand apex'],
   ['T9', 'T9 (Turn 9) Left Hairpin', 'threshold RMS (Root Mean Square) 0.395 · white island'],
-  ['T11_12', 'T11–T12 (Turn 11–12) Crest Chicane', 'threshold RMS (Root Mean Square) 0.395 · S4 (Sector 4) rhythm'],
-  ['T16', 'T16 (Turn 16) Final Launch', 'threshold RMS (Root Mean Square) 0.400 · earliest WOT (Wide Open Throttle) wins S5 (Sector 5)'],
+  ['T11_12', 'T11–T12 (Turn 11–12) Crest Chicane', 'threshold RMS (Root Mean Square) 0.395 · S2→S3 transition rhythm'],
+  ['T16', 'T16 (Turn 16) Final Launch', 'threshold RMS (Root Mean Square) 0.400 · earliest WOT (Wide Open Throttle) wins S3 (Sector 3)'],
 ];
 
 export function CornerDeepDive({ session, onJumpVideo }: Props) {
@@ -21,67 +22,97 @@ export function CornerDeepDive({ session, onJumpVideo }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <div className="corner-grid">
-        {session.corners.map((c) => (
-          <article key={c.id} className={`corner-card imp-${c.impact}`}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                  <span className="mono" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 7, padding: '3px 8px', fontWeight: 800, fontSize: 12.5 }}>
-                    {c.id}
-                  </span>
-                  <strong style={{ fontSize: 14.5 }}>{c.name}</strong>
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <span className={`pill ${c.type === 'HIGH-RISK' ? 'p-crash' : c.type === 'HIGH-IMPACT' ? 'p-pb' : c.type === 'Chicane' ? 'p-info' : 'p-muted'}`}>
-                    {c.type}
-                  </span>
-                  <span className="pill p-muted">{c.dir === 'R' ? 'R (Right)' : c.dir === 'L' ? 'L (Left)' : c.dir === 'R → L' ? 'R→L (Right to Left)' : 'L→R (Left to Right)'}</span>
-                  <span className="pill p-info mono">{session.dateDisplay}</span>
-                  <span className="mono muted" style={{ fontSize: 11 }}>
-                    L6 (Lap 6 PB — Personal Best): +{(c.l6StartMs / 1000).toFixed(2)}s ({fmtMs(l6Start + c.l6StartMs)})
-                  </span>
-                </div>
+        {session.corners.map((c) => {
+          const isDuo = !!(c.extraImages && c.extraImages.length > 0);
+          return (
+          <article key={c.id} className={`corner-card imp-${c.impact} ${isDuo ? 'span-2' : ''}`}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
+                <span className="mono" style={{ background: 'var(--surface-2)', border: '1px solid var(--border)', borderRadius: 7, padding: '3px 9px', fontWeight: 800, fontSize: 13 }}>
+                  {c.id}
+                </span>
+                <strong style={{ fontSize: 15 }}>{c.name}</strong>
+                <span className={`pill ${c.type === 'HIGH-RISK' ? 'p-crash' : c.type === 'HIGH-IMPACT' ? 'p-pb' : c.type === 'Chicane' ? 'p-info' : 'p-muted'}`}>
+                  {c.type}
+                </span>
+                <span className="pill p-muted">{c.dir === 'R' ? 'Right' : c.dir === 'L' ? 'Left' : c.dir}</span>
               </div>
-              <button
-                className="btn btn-icon"
-                onClick={() =>
-                  onJumpVideo(l6Start + c.l6StartMs, {
-                    label: `${c.id}`,
-                    startMs: Math.max(l6Start, l6Start + c.l6StartMs - 1000),
-                    endMs: l6Start + c.l6EndMs + 1000,
-                  })
-                }
-                title={`Play only ${c.id} on Lap 6 Personal Best`}
-                aria-label={`Watch ${c.id}`}
-              >
-                <PlayCircle size={15} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <span className="mono muted" style={{ fontSize: 11.5 }}>{fmtMs(l6Start + c.l6StartMs)}</span>
+                <button
+                  className="btn btn-icon"
+                  onClick={() =>
+                    onJumpVideo(l6Start + c.l6StartMs, {
+                      label: `${c.id}`,
+                      startMs: Math.max(l6Start, l6Start + c.l6StartMs - 1000),
+                      endMs: l6Start + c.l6EndMs + 1000,
+                    })
+                  }
+                  title={`Play only ${c.id} on Lap 6 Personal Best`}
+                  aria-label={`Watch ${c.id}`}
+                >
+                  <PlayCircle size={15} />
+                </button>
+              </div>
             </div>
+            {(c.image || c.extraImages) && (
+              <div>
+                {isDuo ? (
+                  <div className="corner-duo-grid">
+                    {c.extraImages!.map((ei) => (
+                      <TurnPhotoOverlay
+                        key={ei.label}
+                        turnId={ei.label}
+                        onPlay={() =>
+                          onJumpVideo(ei.videoMs, {
+                            label: ei.label,
+                            startMs: Math.max(l6Start, ei.videoMs - 1500),
+                            endMs: ei.videoMs + 2000,
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <TurnPhotoOverlay
+                    turnId={c.id}
+                    onPlay={() =>
+                      onJumpVideo(l6Start + c.l6StartMs, {
+                        label: c.id,
+                        startMs: Math.max(l6Start, l6Start + c.l6StartMs - 1000),
+                        endMs: l6Start + c.l6EndMs + 1000,
+                      })
+                    }
+                  />
+                )}
+              </div>
+            )}
             <div className="cc-grid">
-              <div className="cc-box"><b>Entry &amp; Width</b>{c.entry}</div>
-              <div className="cc-box"><b>Braking / Trail / Coast</b>{c.brake}</div>
-              <div className="cc-box"><b>Turn-In &amp; Apex</b>{c.apex}</div>
-              <div className="cc-box"><b>Steering &amp; Scrubbing</b>{c.steer}</div>
-              <div className="cc-box full"><b>Throttle &amp; Exit Trajectory</b>{c.exit}</div>
+              <div className="cc-box"><b>Where to Start</b>{c.entry}</div>
+              <div className="cc-box"><b>Braking &amp; Gas</b>{c.brake}</div>
+              <div className="cc-box"><b>Turning Point</b>{c.apex}</div>
+              <div className="cc-box"><b>Steering</b>{c.steer}</div>
+              <div className="cc-box full"><b>Exit</b>{c.exit}</div>
             </div>
             {(c.didBest || c.needsUpdate) && (
               <div className="gw-grid">
                 {c.didBest && (
                   <div className="gw-box gw-good">
-                    <div className="c-green" style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>Did Best</div>
+                    <div className="c-green" style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>Best</div>
                     {c.didBest}
                   </div>
                 )}
                 {c.needsUpdate && (
                   <div className="gw-box gw-wrong">
-                    <div className="c-amber" style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>Needs Update</div>
+                    <div className="c-amber" style={{ fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 2 }}>Wrong / How to Improve</div>
                     {c.needsUpdate}
                   </div>
                 )}
               </div>
             )}
           </article>
-        ))}
+          );
+        })}
       </div>
 
       {/* Exact 100 ms Corner Comparison Tables */}
